@@ -132,9 +132,10 @@ const initialExercises = [
  ['Front Squat','Program'],['Incline Barbell Bench Press','Program'],['Chest-Supported Row','Program'],['Barbell Hip Thrust','Program'],['Face Pull','Program'],['Farmer Carry','Program'],['Plank','Program']
 ].map(([name,source])=>({id:uid(),name,source}));
 function uid(){return Math.random().toString(36).slice(2,10)}
-function fresh(){return {exercises:initialExercises,workouts:[],draft:null,unit:'lb'}}
+function fresh(){return {exercises:initialExercises,workouts:[],draft:null,unit:'lb',templates:program.map(p=>({...p,id:uid()}))}}
 function load(){try{return {...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return fresh()}}
 let db=load();
+if(!Array.isArray(db.templates)) db.templates=program.map(p=>({...p,id:uid()}));
 function persist(){localStorage.setItem(KEY,JSON.stringify(db))}
 function today(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
@@ -178,7 +179,41 @@ function closeModal(){$('modalRoot').innerHTML=''}
 function addPicker(){let body=`<input id="pickSearch" placeholder="Search your exercise library…"><div id="pickResults" class="mt"></div><div class="modalactions"><button class="btn secondary" id="makeNew">＋ Custom exercise</button></div>`;openModal('Add exercise',body,()=>{let q=$('pickSearch');function draw(){let matches=db.exercises.filter(e=>e.name.toLowerCase().includes(q.value.toLowerCase()));$('pickResults').innerHTML=matches.slice(0,40).map(e=>`<div class="listitem row between"><div class="grow"><b>${esc(e.name)}</b><div class="sub">${e.source}</div></div><button class="btn small" data-pick="${e.id}">Add</button></div>`).join('')||'<p class="sub">No matches.</p>';document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{addExerciseToDraft(db.exercises.find(e=>e.id===b.dataset.pick).name);closeModal()})}q.oninput=draw;draw();$('makeNew').onclick=()=>{closeModal();customExercise(true)}})}
 function customExercise(addToWorkout=false){openModal('Create custom exercise',`<label>EXERCISE NAME</label><input id="customName" placeholder="e.g. Cable Triceps Pressdown"><div class="modalactions"><button class="btn secondary" id="cancelCustom">Cancel</button><button class="btn" id="saveCustom">Save exercise</button></div>`,()=>{$('cancelCustom').onclick=closeModal;$('saveCustom').onclick=()=>{let name=$('customName').value.trim();if(!name)return alert('Enter an exercise name.');if(db.exercises.some(e=>e.name.toLowerCase()===name.toLowerCase()))return alert('That exercise already exists.');db.exercises.push({id:uid(),name,source:'Custom'});persist();closeModal();renderLibrary();if(addToWorkout)addExerciseToDraft(name)}})}
 $('addExercise').onclick=$('addExerciseBottom').onclick=addPicker;
-$('templateBtn').onclick=()=>openModal('Start from a template',`<p class="sub">Choose a workout to load its exercise list. You can add, remove, or change anything.</p>${program.map((p,i)=>`<button class="btn secondary full mt" data-template="${i}">${p.name} · ${p.exercises.length} exercises</button>`).join('')}<button class="btn ghost full mt" id="blankWorkout">Start blank workout</button>`,()=>{document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{db.draft=newDraft(program[+b.dataset.template].name);program[+b.dataset.template].exercises.forEach(n=>addExerciseToDraft(n));closeModal()});$('blankWorkout').onclick=()=>{db.draft=newDraft();persist();closeModal();renderDraft()}});
+function templatePicker(){
+ const items=db.templates.map(t=>`<button class="btn secondary full mt" data-use-template="${t.id}">${esc(t.name)} · ${t.exercises.length} exercises</button>`).join('');
+ openModal('Workout templates',`<p class="sub">Choose a saved template, or create and manage your own reusable workouts.</p>${items||'<p class="empty">No templates saved yet.</p>'}<div class="modalactions"><button class="btn" id="createTemplate">＋ New template</button><button class="btn secondary" id="manageTemplates">Manage templates</button></div><button class="btn ghost full mt" id="blankWorkout">Start blank workout</button>`,()=>{
+ document.querySelectorAll('[data-use-template]').forEach(b=>b.onclick=()=>{let t=db.templates.find(x=>x.id===b.dataset.useTemplate);if(!t)return;db.draft=newDraft(t.name);t.exercises.forEach(n=>addExerciseToDraft(n));persist();closeModal();renderDraft()});
+ $('createTemplate').onclick=()=>templateEditor();$('manageTemplates').onclick=templateManager;
+ $('blankWorkout').onclick=()=>{db.draft=newDraft();persist();closeModal();renderDraft()};
+ });
+}
+function templateManager(){
+ let html=db.templates.map(t=>`<div class="listitem"><div class="row between"><div class="grow"><b>${esc(t.name)}</b><div class="sub">${t.exercises.length} exercises</div></div><button class="btn secondary small" data-edit-template="${t.id}">Edit</button><button class="btn danger small" data-delete-template="${t.id}">Delete</button></div></div>`).join('');
+ openModal('Manage templates',`${html||'<p class="empty">No templates yet.</p>'}<button class="btn full mt" id="newTemplateFromManager">＋ Create template</button><button class="btn secondary full mt" id="saveCurrentAsTemplate">Save current workout as template</button>`,()=>{
+ document.querySelectorAll('[data-edit-template]').forEach(b=>b.onclick=()=>templateEditor(b.dataset.editTemplate));
+ document.querySelectorAll('[data-delete-template]').forEach(b=>b.onclick=()=>{let t=db.templates.find(x=>x.id===b.dataset.deleteTemplate);if(t&&confirm(`Delete template “${t.name}”?`)){db.templates=db.templates.filter(x=>x.id!==t.id);persist();templateManager()}});
+ $('newTemplateFromManager').onclick=()=>templateEditor();
+ $('saveCurrentAsTemplate').onclick=()=>{if(!db.draft.exercises.length)return alert('Add exercises to the current workout first.');let t={id:uid(),name:db.draft.name||'My Workout',exercises:db.draft.exercises.map(e=>e.name)};db.templates.push(t);persist();templateEditor(t.id)};
+ });
+}
+function templateEditor(id=null){
+ let original=id?db.templates.find(t=>t.id===id):null;
+ let draft={id:original?.id||uid(),name:original?.name||'',exercises:[...(original?.exercises||[])]};
+ function draw(){
+ let choices=db.exercises.filter(e=>!draft.exercises.includes(e.name)).sort((a,b)=>a.name.localeCompare(b.name));
+ let rows=draft.exercises.map((n,i)=>`<div class="listitem row"><div class="grow"><b>${i+1}. ${esc(n)}</b></div><button class="btn ghost small" data-up="${i}" ${i===0?'disabled':''}>↑</button><button class="btn ghost small" data-down="${i}" ${i===draft.exercises.length-1?'disabled':''}>↓</button><button class="btn danger small" data-remove="${i}">×</button></div>`).join('');
+ openModal(original?'Edit template':'Create template',`<label>TEMPLATE NAME</label><input id="templateName" maxlength="50" placeholder="e.g. Upper Body A" value="${esc(draft.name)}"><div class="mt"><label>ADD EXERCISE</label><div class="row"><select id="templateExercise"><option value="">Choose an exercise…</option>${choices.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select><button class="btn secondary" id="addTemplateExercise">Add</button></div></div><label class="mt">EXERCISE ORDER</label><div>${rows||'<p class="sub">No exercises added yet.</p>'}</div><div class="modalactions"><button class="btn secondary" id="cancelTemplate">Cancel</button><button class="btn" id="saveTemplate">Save template</button></div>`,()=>{
+ $('cancelTemplate').onclick=()=>original?templateManager():templatePicker();
+ $('addTemplateExercise').onclick=()=>{let e=db.exercises.find(x=>x.id===$('templateExercise').value);if(e){draft.exercises.push(e.name);draw()}};
+ document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{let i=+b.dataset.up;[draft.exercises[i-1],draft.exercises[i]]=[draft.exercises[i],draft.exercises[i-1]];draw()});
+ document.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>{let i=+b.dataset.down;[draft.exercises[i+1],draft.exercises[i]]=[draft.exercises[i],draft.exercises[i+1]];draw()});
+ document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{draft.exercises.splice(+b.dataset.remove,1);draw()});
+ $('saveTemplate').onclick=()=>{draft.name=$('templateName').value.trim();if(!draft.name)return alert('Enter a template name.');if(!draft.exercises.length)return alert('Add at least one exercise.');if(db.templates.some(t=>t.id!==draft.id&&t.name.toLowerCase()===draft.name.toLowerCase()))return alert('A template with that name already exists.');let ix=db.templates.findIndex(t=>t.id===draft.id);if(ix>=0)db.templates[ix]=draft;else db.templates.push(draft);persist();templatePicker()};
+ });
+ }
+ draw();
+}
+$('templateBtn').onclick=templatePicker;
 $('workoutName').oninput=e=>{db.draft.name=e.target.value;persist();$('workoutSubtitle').textContent=`${fmtDate(db.draft.date)} · ${db.draft.name}`};
 $('sessionNotes').oninput=e=>{db.draft.notes=e.target.value;persist()};
 function saveWorkout(){if(!db.draft.exercises.length)return alert('Add at least one exercise before saving.');let w={...db.draft,completedAt:new Date().toISOString()};db.workouts.push(w);db.draft=newDraft();persist();renderDraft();activeView('history');alert('Workout saved.')}
