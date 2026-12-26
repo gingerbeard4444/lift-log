@@ -53,3 +53,6 @@ The white sailing-ship watermark is bundled as `ship-watermark.svg` and loaded l
 
 
 Version 1.8: refined the ship watermark as a clean, crisp vector and enlarged/repositioned it for narrow phone screens. The watermark is locally bundled and remains available offline.
+
+
+Version 1.9 adds CSV workout-template import from Data & Settings. It validates the nine-column Workout_List.csv format, groups and orders workouts/exercises/sets, previews changes before replacing imported templates, preserves app-created templates and workout history, and preloads prescribed reps and weights as editable starting values. Unknown exercise names are added to the local exercise library.

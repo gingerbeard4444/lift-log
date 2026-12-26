@@ -98,6 +98,13 @@ label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin:0 0
       <button class="btn secondary full mt" id="shareCsv">Share CSV to Files / iCloud Drive</button>
     </section>
     <section class="panel">
+      <h2>Import workout templates</h2>
+      <p class="sub">Select the Workout_List.csv exported from your Excel template builder. A new import replaces the previous Excel-imported templates only; app-created templates and workout history are preserved.</p>
+      <label class="mt" for="templateCsvFile">WORKOUT TEMPLATE CSV</label>
+      <input id="templateCsvFile" type="file" accept=".csv,text/csv">
+      <div class="sub mt" id="templateImportStatus">No template file selected.</div>
+    </section>
+    <section class="panel">
       <h2>Backup & restore</h2><p class="sub">Save a complete JSON backup to iCloud Drive or another location. Restore it on this device later.</p>
       <button class="btn secondary full" id="backupJson">Download full backup</button>
       <label class="mt" for="restoreFile">RESTORE FROM BACKUP</label><input id="restoreFile" type="file" accept=".json,application/json">
@@ -132,10 +139,11 @@ const initialExercises = [
  ['Front Squat','Program'],['Incline Barbell Bench Press','Program'],['Chest-Supported Row','Program'],['Barbell Hip Thrust','Program'],['Face Pull','Program'],['Farmer Carry','Program'],['Plank','Program']
 ].map(([name,source])=>({id:uid(),name,source}));
 function uid(){return Math.random().toString(36).slice(2,10)}
-function fresh(){return {exercises:initialExercises,workouts:[],draft:null,unit:'lb',templates:program.map(p=>({...p,id:uid()}))}}
+function fresh(){return {exercises:initialExercises,workouts:[],draft:null,unit:'lb',templates:program.map(p=>({...p,id:uid(),source:'manual'})),importedTemplates:[]}}
 function load(){try{return {...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return fresh()}}
 let db=load();
-if(!Array.isArray(db.templates)) db.templates=program.map(p=>({...p,id:uid()}));
+if(!Array.isArray(db.templates)) db.templates=program.map(p=>({...p,id:uid(),source:'manual'}));
+if(!Array.isArray(db.importedTemplates)) db.importedTemplates=[];
 function persist(){localStorage.setItem(KEY,JSON.stringify(db))}
 function today(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
@@ -148,7 +156,7 @@ $('weightUnit').value=db.unit||'lb';
 function activeView(name){document.querySelectorAll('main').forEach(m=>m.classList.add('hidden'));$('view-'+name).classList.remove('hidden');document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='history')renderHistory();if(name==='library')renderLibrary()}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activeView(b.dataset.view));
 function lastExercise(name){for(let w of [...db.workouts].reverse()){let e=w.exercises.find(x=>x.name===name);if(e&&e.sets?.length)return e}return null}
-function addExerciseToDraft(name){let ex=db.draft.exercises.find(x=>x.name===name);if(ex){alert('That exercise is already in this workout.');return}let prev=lastExercise(name);let sets=prev?prev.sets.map(s=>({reps:s.reps,weight:s.weight,done:false,notes:''})): [{reps:'',weight:'',done:false,notes:''},{reps:'',weight:'',done:false,notes:''},{reps:'',weight:'',done:false,notes:''}];db.draft.exercises.push({id:uid(),name,sets,notes:''});persist();renderDraft()}
+function addExerciseToDraft(name,prescribedSets=null,exerciseNotes=''){let ex=db.draft.exercises.find(x=>x.name===name);if(ex){alert('That exercise is already in this workout.');return}let prev=lastExercise(name);let sets=Array.isArray(prescribedSets)?prescribedSets.map(s=>({reps:String(s.reps??''),weight:String(s.weight??''),done:false,notes:''})):prev?prev.sets.map(s=>({reps:s.reps,weight:s.weight,done:false,notes:''})): [{reps:'',weight:'',done:false,notes:''},{reps:'',weight:'',done:false,notes:''},{reps:'',weight:'',done:false,notes:''}];db.draft.exercises.push({id:uid(),name,sets,notes:exerciseNotes||''});persist();renderDraft()}
 function lastSummary(e){let ss=e.sets||[];let valid=ss.filter(x=>x.reps!==''||x.weight!=='');if(!valid.length)return 'previous workout';let top=valid[valid.length-1];return `${valid.length} sets · ${top.reps||'–'} reps @ ${top.weight||'–'} ${db.unit}`}
 function rowFocus(card,input){input?.focus();input?.select()}
 function renderDraft(){
@@ -180,9 +188,10 @@ function addPicker(){let body=`<input id="pickSearch" placeholder="Search your e
 function customExercise(addToWorkout=false){openModal('Create custom exercise',`<label>EXERCISE NAME</label><input id="customName" placeholder="e.g. Cable Triceps Pressdown"><div class="modalactions"><button class="btn secondary" id="cancelCustom">Cancel</button><button class="btn" id="saveCustom">Save exercise</button></div>`,()=>{$('cancelCustom').onclick=closeModal;$('saveCustom').onclick=()=>{let name=$('customName').value.trim();if(!name)return alert('Enter an exercise name.');if(db.exercises.some(e=>e.name.toLowerCase()===name.toLowerCase()))return alert('That exercise already exists.');db.exercises.push({id:uid(),name,source:'Custom'});persist();closeModal();renderLibrary();if(addToWorkout)addExerciseToDraft(name)}})}
 $('addExercise').onclick=$('addExerciseBottom').onclick=addPicker;
 function templatePicker(){
- const items=db.templates.map(t=>`<button class="btn secondary full mt" data-use-template="${t.id}">${esc(t.name)} · ${t.exercises.length} exercises</button>`).join('');
+ const all=[...(db.templates||[]).map(t=>({...t,_kind:'manual'})),...(db.importedTemplates||[]).map(t=>({...t,_kind:'imported'}))];
+ const items=all.map(t=>`<button class="btn secondary full mt" data-use-template="${t.id}" data-template-kind="${t._kind}">${esc(t.name)} · ${t.exercises.length} exercises${t._kind==='imported'?' · Excel':''}</button>`).join('');
  openModal('Workout templates',`<p class="sub">Choose a saved template, or create and manage your own reusable workouts.</p>${items||'<p class="empty">No templates saved yet.</p>'}<div class="modalactions"><button class="btn" id="createTemplate">＋ New template</button><button class="btn secondary" id="manageTemplates">Manage templates</button></div><button class="btn ghost full mt" id="blankWorkout">Start blank workout</button>`,()=>{
- document.querySelectorAll('[data-use-template]').forEach(b=>b.onclick=()=>{let t=db.templates.find(x=>x.id===b.dataset.useTemplate);if(!t)return;db.draft=newDraft(t.name);t.exercises.forEach(n=>addExerciseToDraft(n));persist();closeModal();renderDraft()});
+ document.querySelectorAll('[data-use-template]').forEach(b=>b.onclick=()=>{let source=b.dataset.templateKind==='imported'?db.importedTemplates:db.templates;let t=source.find(x=>x.id===b.dataset.useTemplate);if(!t)return;db.draft=newDraft(t.name);(t.exercises||[]).forEach(item=>{if(typeof item==='string')addExerciseToDraft(item);else addExerciseToDraft(item.name,item.sets,item.notes||'')});persist();closeModal();renderDraft()});
  $('createTemplate').onclick=()=>templateEditor();$('manageTemplates').onclick=templateManager;
  $('blankWorkout').onclick=()=>{db.draft=newDraft();persist();closeModal();renderDraft()};
  });
@@ -223,6 +232,62 @@ let libFilter='All';
 function renderLibrary(){let q=$('exerciseSearch').value.toLowerCase();let arr=db.exercises.filter(e=>(libFilter==='All'||e.source===libFilter)&&e.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));$('libraryList').innerHTML=arr.map(e=>`<div class="listitem row between"><div class="grow"><b>${esc(e.name)}</b><div class="sub">${e.source}</div></div>${e.source==='Custom'?`<button class="btn ghost small" data-del-ex="${e.id}">Delete</button>`:''}</div>`).join('')||'<div class="empty">No exercises found.</div>';document.querySelectorAll('[data-del-ex]').forEach(b=>b.onclick=()=>{if(confirm('Remove this custom exercise from your library?')){db.exercises=db.exercises.filter(e=>e.id!==b.dataset.delEx);persist();renderLibrary()}})}
 $('exerciseSearch').oninput=renderLibrary;$('newExercise').onclick=()=>customExercise(false);
 document.querySelectorAll('#libraryFilters .chip').forEach(b=>b.onclick=()=>{libFilter=b.dataset.filter;document.querySelectorAll('#libraryFilters .chip').forEach(x=>x.classList.toggle('active',x===b));renderLibrary()});
+
+function parseCsvText(text){
+ const rows=[];let row=[],field='',quoted=false;text=text.replace(/^\uFEFF/,'');
+ for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];
+  if(quoted){if(ch==='"'&&next==='"'){field+='"';i++}else if(ch==='"'){quoted=false}else field+=ch}
+  else if(ch==='"')quoted=true;
+  else if(ch===','){row.push(field);field=''}
+  else if(ch==='\n'){row.push(field);rows.push(row);row=[];field=''}
+  else if(ch==='\r'){if(next==='\n')continue;row.push(field);rows.push(row);row=[];field=''}
+  else field+=ch;
+ }
+ if(field.length||row.length){row.push(field);rows.push(row)}
+ return rows.filter(r=>r.some(v=>String(v).trim()!==''));
+}
+function buildImportedTemplates(text){
+ const rows=parseCsvText(text);if(rows.length<2)throw Error('The CSV contains no workout rows.');
+ const headers=rows[0].map(v=>v.trim());
+ const required=['Workout','Description','Exercise','ExerciseOrder','Set','Reps','Weight','WeightUnit','ExerciseNotes'];
+ const missing=required.filter(h=>!headers.includes(h));if(missing.length)throw Error('Missing columns: '+missing.join(', '));
+ const ix=Object.fromEntries(required.map(h=>[h,headers.indexOf(h)])),groups=new Map(),errors=[],unknown=new Set();
+ rows.slice(1).forEach((r,i)=>{
+  const get=k=>(r[ix[k]]??'').trim(),name=get('Workout'),exercise=get('Exercise'),line=i+2;
+  if(!name&&!exercise)return;
+  if(!name||!exercise){errors.push(`Row ${line}: Workout and Exercise are required.`);return}
+  const order=Number(get('ExerciseOrder')),setNo=Number(get('Set')),reps=Number(get('Reps')),weight=Number(get('Weight')),unit=(get('WeightUnit')||'lb').toLowerCase();
+  if(!Number.isInteger(order)||order<1){errors.push(`Row ${line}: invalid ExerciseOrder.`);return}
+  if(!Number.isInteger(setNo)||setNo<1||setNo>10){errors.push(`Row ${line}: Set must be 1–10.`);return}
+  if(!Number.isFinite(reps)||reps<0||!Number.isFinite(weight)||weight<0){errors.push(`Row ${line}: Reps and Weight must be non-negative numbers.`);return}
+  if(!['lb','kg'].includes(unit)){errors.push(`Row ${line}: WeightUnit must be lb or kg.`);return}
+  const key=name.toLowerCase();if(!groups.has(key))groups.set(key,{id:'import-'+uid(),name,description:get('Description'),exerciseMap:new Map()});
+  const g=groups.get(key);if(!g.exerciseMap.has(order))g.exerciseMap.set(order,{name:exercise,notes:get('ExerciseNotes'),sets:[]});
+  const e=g.exerciseMap.get(order);
+  if(e.name!==exercise){errors.push(`Row ${line}: ExerciseOrder ${order} has conflicting exercise names.`);return}
+  if(e.sets.some(s=>s.number===setNo)){errors.push(`Row ${line}: duplicate set ${setNo} for ${exercise}.`);return}
+  e.sets.push({number:setNo,reps:String(reps),weight:String(weight)});
+  if(!db.exercises.some(x=>x.name.toLowerCase()===exercise.toLowerCase()))unknown.add(exercise);
+ });
+ if(errors.length)throw Error(errors.slice(0,8).join('\n')+(errors.length>8?`\n…and ${errors.length-8} more.`:''));
+ const templates=[...groups.values()].map(g=>({id:g.id,name:g.name,description:g.description,source:'excel',exercises:[...g.exerciseMap.entries()].sort((a,b)=>a[0]-b[0]).map(([order,e])=>({name:e.name,notes:e.notes,sets:e.sets.sort((a,b)=>a.number-b.number).map(s=>({reps:s.reps,weight:s.weight}))}))}));
+ if(!templates.length)throw Error('No valid templates found.');
+ return {templates,unknown:[...unknown]};
+}
+$('templateCsvFile').onchange=async ev=>{
+ const file=ev.target.files?.[0];if(!file)return;
+ try{
+  const result=buildImportedTemplates(await file.text());
+  const summary=result.templates.map(t=>`${t.name}: ${t.exercises.length} exercises`).join('\n');
+  const extra=result.unknown.length?`\n\nNew exercise names will be added to your exercise library:\n• ${result.unknown.join('\n• ')}`:'';
+  if(!confirm(`Import ${result.templates.length} templates?\n\n${summary}${extra}\n\nThis replaces only previously imported Excel templates. App-created templates and workout history are preserved.`)){ $('templateImportStatus').textContent='Import cancelled.';return; }
+  result.unknown.forEach(name=>db.exercises.push({id:uid(),name,source:'Custom'}));
+  db.importedTemplates=result.templates;persist();
+  $('templateImportStatus').textContent=`Imported ${result.templates.length} templates: ${result.templates.map(t=>t.name).join(', ')}.`;
+  alert(`Successfully imported ${result.templates.length} templates. Open Log → Templates to use them.`);
+ }catch(err){$('templateImportStatus').textContent='Import failed: '+err.message;alert('Could not import templates:\n\n'+err.message)}
+ ev.target.value='';
+};
 function csvEscape(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 function rows(){let out=[['Date','Workout','Exercise','Set','Reps','Weight','WeightUnit','SetCompleted','ExerciseNotes','SetNotes','WorkoutNotes','WorkoutID']];db.workouts.forEach(w=>w.exercises.forEach(e=>e.sets.forEach((s,i)=>out.push([w.date,w.name,e.name,i+1,s.reps,s.weight,db.unit,!!s.done,e.notes||'',s.notes||'',w.notes||'',w.id]))));return out}
 function makeCsv(){return rows().map(r=>r.map(csvEscape).join(',')).join('\\r\\n')}
