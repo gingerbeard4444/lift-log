@@ -46,3 +46,7 @@ This edition uses a deep navy background, blue and gold accents, cream text, tra
 
 ### Offline ship watermark
 The white ship watermark is bundled locally as `ship-watermark.svg` and cached by the service worker. It does not require an external website or internet connection after the app files have been loaded once. Upload this SVG along with the other app files.
+
+
+## Local ship watermark
+The white sailing-ship watermark is bundled as `ship-watermark.svg` and loaded locally by the app. It does not depend on an external website and is included in the service-worker offline cache.
