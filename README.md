@@ -38,3 +38,11 @@ In Excel Power Query, point your importer at the CSV file saved to iCloud Drive 
 
 ## Data safety
 The app does not send workout data to a server. Browser data can be lost if Safari website data is cleared or the app is removed. Export CSVs and keep periodic JSON backups.
+
+
+## Visual theme
+This edition uses a deep navy background, blue and gold accents, cream text, translucent glass-style panels, and a large white ship watermark. The ship watermark is loaded from the athletics website while online; it may not appear when offline.
+
+
+### Offline ship watermark
+The white ship watermark is bundled locally as `ship-watermark.svg` and cached by the service worker. It does not require an external website or internet connection after the app files have been loaded once. Upload this SVG along with the other app files.

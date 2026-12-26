@@ -3,8 +3,8 @@
   "short_name": "Lift Log",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#101714",
-  "theme_color": "#101714",
+  "background_color": "#07152f",
+  "theme_color": "#07152f",
   "description": "A fast, offline-friendly strength training workout logger.",
   "icons": [
     {

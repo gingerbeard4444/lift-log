@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" role="img" aria-label="White sailing ship watermark">
+<g fill="#fff">
+  <path d="M470 55 L470 360 L245 360 Q345 250 470 55Z" opacity=".92"/>
+  <path d="M493 92 L493 360 L710 360 Q615 230 493 92Z" opacity=".78"/>
+  <path d="M470 42 L470 5 L555 25 L470 42Z" opacity=".95"/>
+  <path d="M455 350 L455 125 L300 350Z" opacity=".55"/>
+  <path d="M220 374 Q445 410 730 374 L680 455 Q465 500 270 455Z" opacity=".96"/>
+  <path d="M260 395 Q455 430 690 395 L650 438 Q460 470 300 438Z" fill="#0a1231" opacity=".42"/>
+  <path d="M175 480 Q300 530 430 490 Q560 450 735 495 Q620 555 490 530 Q330 505 175 550 Q240 490 175 480Z" opacity=".8"/>
+  <path d="M260 565 Q390 535 520 565 Q635 590 780 550 Q680 625 525 600 Q385 575 260 600Z" opacity=".5"/>
+</g>
+</svg>

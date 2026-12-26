@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101714">
+<meta name="theme-color" content="#0a1231">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lift Log">
@@ -11,22 +11,22 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Lift Log — Gym Tracker</title>
 <style>
-:root{--bg:#101714;--panel:#19221e;--panel2:#202c26;--line:#314139;--text:#f2f6f3;--muted:#a5b5aa;--accent:#a9e5b8;--accent2:#d8f5df;--danger:#ff8f86;--radius:18px}
-*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 0 calc(86px + env(safe-area-inset-bottom))}
+:root{--bg:#07152f;--panel:rgba(18,54,88,.72);--panel2:rgba(20,75,119,.58);--line:rgba(133,190,224,.48);--text:#f7f5ed;--muted:#c4d6e4;--accent:#1473ad;--accent2:#dba538;--danger:#ff8f86;--radius:18px}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:radial-gradient(ellipse at 50% 25%,#123c60 0%,#091d3b 48%,var(--bg) 100%);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 0 calc(86px + env(safe-area-inset-bottom));position:relative;isolation:isolate}body::before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;background-image:url("./ship-watermark.svg");background-repeat:no-repeat;background-position:center 42%;background-size:min(112vw,900px) auto;opacity:.19;filter:grayscale(1) brightness(0) invert(1)}
 button,input,select,textarea{font:inherit}button{cursor:pointer}
-.app{max-width:760px;margin:auto;padding:16px 16px 24px}
-.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px}.brand{font-size:13px;letter-spacing:.14em;color:var(--muted);font-weight:800}.brand b{color:var(--accent)}
+.app{max-width:760px;margin:auto;padding:16px 16px 24px;position:relative;z-index:1}
+.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px}.brand{font-size:29px;letter-spacing:.10em;color:var(--text);font-weight:900;font-style:italic}.brand b{color:var(--accent2)}.brand-sub{font-size:10px;letter-spacing:.24em;color:var(--muted);font-weight:700;margin-top:2px}
 h1{font-size:29px;line-height:1.1;margin:4px 0 6px;letter-spacing:-.04em}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:0}
-.sub{color:var(--muted);font-size:13px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}
+.sub{color:var(--muted);font-size:13px}.panel{background:var(--panel);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.16);border-radius:var(--radius);padding:16px;margin:12px 0}
 .row{display:flex;gap:10px;align-items:center}.between{justify-content:space-between}.grow{flex:1;min-width:0}
 .pill{border-radius:999px;padding:6px 10px;background:var(--panel2);color:var(--muted);font-size:12px;font-weight:700}
-.btn{border:0;border-radius:14px;padding:13px 15px;background:var(--accent);color:#102017;font-weight:800;min-height:48px}
-.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn{border:0;border-radius:14px;padding:13px 15px;background:linear-gradient(135deg,#0c639c,#004a87);color:#ffffff;font-weight:800;min-height:48px;box-shadow:0 4px 12px rgba(0,0,0,.14)}
+.btn.secondary{background:rgba(20,75,119,.68);color:var(--text);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.btn.ghost{background:rgba(8,28,53,.28);border:1px solid var(--line);color:var(--text)}
 .btn.danger{background:#482622;color:#ffd7d3}
 .btn.small{min-height:38px;padding:8px 11px;font-size:13px;border-radius:11px}
 .btn.full{width:100%}
-input,select,textarea{width:100%;background:#111a15;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:13px;outline:none;min-height:48px}
+input,select,textarea{width:100%;background:rgba(5,24,48,.66);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:13px;outline:none;min-height:48px}
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 textarea{resize:vertical;min-height:70px}
 label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin:0 0 6px;letter-spacing:.03em}
@@ -39,29 +39,29 @@ label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin:0 0
 .set-num{color:var(--muted);font-size:13px;text-align:center}
 .set-row input{padding:0 8px;text-align:center;vertical-align:middle;display:flex;align-items:center;justify-content:center;height:52px;min-height:52px;line-height:52px;font-size:19px;font-weight:750;font-variant-numeric:tabular-nums;}
 .done{height:48px;width:44px;border-radius:13px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:20px}
-.done.checked{background:var(--accent);color:#102017;border-color:var(--accent)}
+.done.checked{background:#dba538;color:#0a1231;border-color:#dba538}
 .exercise-note{margin-top:10px}
-.tabs{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:rgba(16,23,20,.96);backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:center}
+.tabs{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:rgba(7,21,47,.88);backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;justify-content:center}
 .tabbar{width:min(100%,760px);display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .tab{border:0;background:transparent;color:var(--muted);padding:7px 3px;border-radius:12px;font-size:11px;font-weight:700}
 .tab span{display:block;font-size:19px;margin-bottom:2px}.tab.active{background:var(--panel2);color:var(--accent)}
 .hidden{display:none!important}
-.statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.stat{background:var(--panel2);border-radius:14px;padding:10px 8px;min-width:0}.stat strong{font-size:20px;display:block;white-space:nowrap}.stat small{color:var(--muted);font-size:9px;line-height:1.2;display:block}
+.statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.stat{background:rgba(20,75,119,.48);border:1px solid rgba(133,190,224,.16);border-radius:14px;padding:10px 8px;min-width:0}.stat strong{font-size:20px;display:block;white-space:nowrap}.stat small{color:var(--muted);font-size:9px;line-height:1.2;display:block}
 .listitem{padding:13px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}
 .timerbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.timerdigits{font-size:22px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:.03em;color:var(--accent)}.timercontrols{display:flex;gap:6px;flex-wrap:wrap}.timercontrols .btn{min-height:34px;padding:6px 9px;font-size:12px}
-.chiprow{display:flex;gap:7px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--muted);background:transparent;font-size:13px}.chip.active{background:var(--accent);color:#102017;border-color:var(--accent);font-weight:800}
+.chiprow{display:flex;gap:7px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--muted);background:transparent;font-size:13px}.chip.active{background:#dba538;color:#0a1231;border-color:#dba538;font-weight:800}
 .search{margin-bottom:12px}.empty{text-align:center;padding:28px 12px;color:var(--muted)}
 .modalback{position:fixed;inset:0;background:#0009;z-index:30;display:flex;align-items:flex-end;justify-content:center}
-.modal{background:var(--panel);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px;width:min(100%,760px);max-height:88vh;overflow:auto;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+.modal{background:rgba(13,43,72,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px;width:min(100%,760px);max-height:88vh;overflow:auto;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 .modal h2{margin-bottom:16px}.modalactions{display:flex;gap:9px;margin-top:14px}.modalactions>*{flex:1}
-.notice{background:#24352b;border:1px solid #42634d;color:#dff5e4;padding:12px;border-radius:13px;font-size:13px}
+.notice{background:rgba(20,75,119,.68);border:1px solid #dba538;color:#f7f5ed;padding:12px;border-radius:13px;font-size:13px}
 .muted{color:var(--muted)}.right{text-align:right}.mt{margin-top:12px}.mb{margin-bottom:12px}
 @media(min-width:600px){.app{padding:24px}.modalback{align-items:center}.modal{border-radius:22px}.set-head,.set-row{grid-template-columns:42px 1fr 1fr 48px}}
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="top"><div class="brand">LIFT <b>LOG</b></div><span class="pill" id="todayPill"></span></header>
+  <header class="top"><div><div class="brand">LIFT <b>LOG</b></div><div class="brand-sub">WORKOUT TRACKER</div></div><span class="pill" id="todayPill"></span></header>
   <main id="view-log">
     <div class="row between"><div><h1>Workout</h1><div class="sub" id="workoutSubtitle">Start a session and log as you lift.</div></div><button class="btn secondary small" id="finishWorkout">Finish</button></div>
     <section class="panel">
