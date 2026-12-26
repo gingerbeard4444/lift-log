@@ -50,3 +50,6 @@ The white ship watermark is bundled locally as `ship-watermark.svg` and cached b
 
 ## Local ship watermark
 The white sailing-ship watermark is bundled as `ship-watermark.svg` and loaded locally by the app. It does not depend on an external website and is included in the service-worker offline cache.
+
+
+Version 1.8: refined the ship watermark as a clean, crisp vector and enlarged/repositioned it for narrow phone screens. The watermark is locally bundled and remains available offline.
